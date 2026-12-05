@@ -31,6 +31,7 @@ from eda_agent.design.motifs import (
     splat_motif,
 )
 from eda_agent.design.plan import DesignPlan, Net, Part, PinRef, Sheet, Zone
+from tests.support import every_case
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -554,19 +555,9 @@ def _each_catalogue_motif_has_canonical_for_every_pattern_component_case(motif: 
 
 
 def test_each_catalogue_motif_has_canonical_for_every_pattern_component():
-    """canonical positions every pattern component EXCEPT the: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(MOTIF_CATALOGUE)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        motif = _v0
-        try:
-            _each_catalogue_motif_has_canonical_for_every_pattern_component_case(motif=motif)
-        except AssertionError as exc:
-            failed.append(f"motif={motif!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _each_catalogue_motif_has_canonical_for_every_pattern_component_case, list(MOTIF_CATALOGUE)
+    )
 
 
 # ---------------------------------------------------------------------------

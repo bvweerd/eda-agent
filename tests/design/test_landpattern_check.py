@@ -17,6 +17,7 @@ import pytest
 
 from eda_agent.design.landpattern.check import CHECK_IDS, check_package
 from tests.design import _landpattern_cases as cases
+from tests.support import every_case
 
 
 def _with(make, **changes) -> dict:
@@ -39,19 +40,7 @@ def _every_datasheet_case_passes_clean_case(name):
 
 
 def test_every_datasheet_case_passes_clean():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(cases.ALL_CASES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _every_datasheet_case_passes_clean_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_datasheet_case_passes_clean_case, sorted(cases.ALL_CASES))
 
 
 def test_the_case_file_covers_34_packages():

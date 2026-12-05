@@ -32,7 +32,7 @@ from __future__ import annotations
 import re
 
 from tests.pascal_source import strip_comments
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 REPO_ROOT = REPO
 LIBRARY_PAS = REPO_ROOT / "scripts" / "altium" / "Library.pas"
@@ -86,19 +86,7 @@ def _a_new_component_is_registered_case(handler: str) -> None:
 
 
 def test_a_new_component_is_registered():
-    """Every handler that introduces a NEW component broadcasts it: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(set(_adders()) - REINDEX_ONLY)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        handler = _v0
-        try:
-            _a_new_component_is_registered_case(handler=handler)
-        except AssertionError as exc:
-            failed.append(f"handler={handler!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_a_new_component_is_registered_case, sorted(set(_adders()) - REINDEX_ONLY))
 
 
 def test_mark_lib_dirty_flags_the_library_it_was_given():
@@ -159,19 +147,7 @@ def _an_existence_check_before_an_edit_never_reopens_case(handler: str) -> None:
 
 
 def test_an_existence_check_before_an_edit_never_reopens():
-    """A miss on the reopening lookup closes the library the caller holds: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_CHECK_THEN_EDIT)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        handler = _v0
-        try:
-            _an_existence_check_before_an_edit_never_reopens_case(handler=handler)
-        except AssertionError as exc:
-            failed.append(f"handler={handler!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_an_existence_check_before_an_edit_never_reopens_case, list(_CHECK_THEN_EDIT))
 
 
 def test_the_in_memory_lookup_cannot_reopen():

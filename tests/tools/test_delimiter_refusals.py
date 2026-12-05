@@ -92,26 +92,11 @@ def _a_separator_carrying_value_refuses_and_sends_nothing_case(name, kwargs, mon
     assert fake.sent == [], f"{name} reached the bridge despite the refusal: {fake.sent}"
 
 
-def test_a_separator_carrying_value_refuses_and_sends_nothing(tmp_path):
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    _base_tmp = tmp_path
-    failed = []
-    for _i, _v0 in enumerate(list(_CASES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        name, kwargs = _v0
-        tmp_path = _base_tmp / f"case{_i}"
-        tmp_path.mkdir()
-        try:
-            with pytest.MonkeyPatch.context() as monkeypatch:
-                _a_separator_carrying_value_refuses_and_sends_nothing_case(
-                    name=name, kwargs=kwargs, monkeypatch=monkeypatch, tmp_path=tmp_path
-                )
-        except AssertionError as exc:
-            failed.append(f"name={name!r} kwargs={kwargs!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("name,kwargs", list(_CASES))
+def test_a_separator_carrying_value_refuses_and_sends_nothing(tmp_path, monkeypatch, name, kwargs):
+    _a_separator_carrying_value_refuses_and_sends_nothing_case(
+        name=name, kwargs=kwargs, monkeypatch=monkeypatch, tmp_path=tmp_path
+    )
 
 
 def test_clean_values_still_pass_through(monkeypatch, tmp_path):

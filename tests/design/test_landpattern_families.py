@@ -27,6 +27,7 @@ from eda_agent.design.landpattern import (
 from eda_agent.design.landpattern.drafting import DEFAULT_RULES
 from eda_agent.design.landpattern.smd import bga_row_label
 from tests.design import _landpattern_cases as cases
+from tests.support import every_case
 
 ALL = sorted(cases.ALL_CASES)
 
@@ -72,19 +73,7 @@ def _lands_do_not_collide_case(name):
 
 
 def test_lands_do_not_collide():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _lands_do_not_collide_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_lands_do_not_collide_case, list(ALL))
 
 
 def _silk_keeps_clear_of_copper_case(name):
@@ -102,19 +91,7 @@ def _silk_keeps_clear_of_copper_case(name):
 
 
 def test_silk_keeps_clear_of_copper():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _silk_keeps_clear_of_copper_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_silk_keeps_clear_of_copper_case, list(ALL))
 
 
 def _courtyard_encloses_everything_case(name):
@@ -144,19 +121,7 @@ def _courtyard_encloses_everything_case(name):
 
 
 def test_courtyard_encloses_everything():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _courtyard_encloses_everything_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_courtyard_encloses_everything_case, list(ALL))
 
 
 def _pin1_mark_is_next_to_pin1_case(name):
@@ -175,19 +140,7 @@ def _pin1_mark_is_next_to_pin1_case(name):
 
 
 def test_pin1_mark_is_next_to_pin1():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _pin1_mark_is_next_to_pin1_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_pin1_mark_is_next_to_pin1_case, list(ALL))
 
 
 def _model_round_trips_and_names_its_source_case(name):
@@ -205,19 +158,7 @@ def _model_round_trips_and_names_its_source_case(name):
 
 
 def test_model_round_trips_and_names_its_source():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _model_round_trips_and_names_its_source_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_model_round_trips_and_names_its_source_case, list(ALL))
 
 
 def _svg_is_well_formed_and_shows_every_land_case(name):
@@ -233,19 +174,7 @@ def _svg_is_well_formed_and_shows_every_land_case(name):
 
 
 def test_svg_is_well_formed_and_shows_every_land():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _svg_is_well_formed_and_shows_every_land_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_svg_is_well_formed_and_shows_every_land_case, list(ALL))
 
 
 @pytest.mark.parametrize(

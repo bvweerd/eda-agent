@@ -30,6 +30,7 @@ from eda_agent.design.landpattern import build_footprint, compare_to_vendor
 from eda_agent.design.landpattern.compare import pattern_metrics
 from tests.design import _landpattern_cases as cases
 from tests.design.test_landpattern_ipc import hand
+from tests.support import every_case
 
 SPAN_TOL = 0.5
 LENGTH_TOL = 0.5
@@ -128,19 +129,7 @@ def _a_hand_calculation_case(case):
 
 
 def test_a_hand_calculation():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(GOLDEN)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        case = _v0
-        try:
-            _a_hand_calculation_case(case=case)
-        except AssertionError as exc:
-            failed.append(f"case={case!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_a_hand_calculation_case, sorted(GOLDEN))
 
 
 def _b_close_to_vendor_pattern_case(case):
@@ -169,19 +158,7 @@ def _b_close_to_vendor_pattern_case(case):
 
 
 def test_b_close_to_vendor_pattern():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(GOLDEN)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        case = _v0
-        try:
-            _b_close_to_vendor_pattern_case(case=case)
-        except AssertionError as exc:
-            failed.append(f"case={case!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_b_close_to_vendor_pattern_case, sorted(GOLDEN))
 
 
 def test_sot223_matches_diodes_z_note():

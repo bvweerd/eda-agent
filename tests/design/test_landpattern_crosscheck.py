@@ -15,6 +15,7 @@ import dataclasses
 from eda_agent.design.landpattern import build_footprint, compare_to_vendor
 from eda_agent.design.landpattern.compare import CROSS_CHECK_TOL, RATIO_LIMIT, cross_check
 from tests.design import _landpattern_cases as cases
+from tests.support import every_case
 
 VENDOR_CASES = sorted(n for n, f in cases.ALL_CASES.items() if f().vendor is not None)
 
@@ -36,19 +37,7 @@ def _every_vendor_pattern_agrees_with_its_package_case(name):
 
 
 def test_every_vendor_pattern_agrees_with_its_package():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(VENDOR_CASES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _every_vendor_pattern_agrees_with_its_package_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_vendor_pattern_agrees_with_its_package_case, list(VENDOR_CASES))
 
 
 _KEYS = {

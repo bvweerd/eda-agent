@@ -75,22 +75,9 @@ def _the_same_cost_as_scipy_case(seed, monkeypatch):
     assert math.isclose(_cost(graph, got), best, rel_tol=1e-12, abs_tol=1e-9)
 
 
-@needs_wheel
-def test_the_same_cost_as_scipy():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(range(120))):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        seed = _v0
-        try:
-            with pytest.MonkeyPatch.context() as monkeypatch:
-                _the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
-        except AssertionError as exc:
-            failed.append(f"seed={seed!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("seed", list(range(120)))
+def test_the_same_cost_as_scipy(monkeypatch, seed):
+    _the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
 
 
 @needs_wheel
@@ -179,22 +166,9 @@ def _with_turns_the_same_cost_as_scipy_case(seed, monkeypatch):
     assert math.isclose(a, b, rel_tol=0, abs_tol=1e-9 * max(1.0, b)), (a, b)
 
 
-@needs_wheel
-def test_with_turns_the_same_cost_as_scipy():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(range(60))):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        seed = _v0
-        try:
-            with pytest.MonkeyPatch.context() as monkeypatch:
-                _with_turns_the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
-        except AssertionError as exc:
-            failed.append(f"seed={seed!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("seed", list(range(60)))
+def test_with_turns_the_same_cost_as_scipy(monkeypatch, seed):
+    _with_turns_the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)
 
 
 def test_with_turns_a_shallow_run_bends_once(monkeypatch):
@@ -297,21 +271,6 @@ def _with_headings_and_arrivals_the_same_cost_as_scipy_case(seed, monkeypatch):
         assert math.isclose(c, best, rel_tol=1e-12, abs_tol=1e-9), (c, best)
 
 
-@needs_wheel
-def test_with_headings_and_arrivals_the_same_cost_as_scipy():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(range(40))):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        seed = _v0
-        try:
-            with pytest.MonkeyPatch.context() as monkeypatch:
-                _with_headings_and_arrivals_the_same_cost_as_scipy_case(
-                    seed=seed, monkeypatch=monkeypatch
-                )
-        except AssertionError as exc:
-            failed.append(f"seed={seed!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("seed", list(range(40)))
+def test_with_headings_and_arrivals_the_same_cost_as_scipy(monkeypatch, seed):
+    _with_headings_and_arrivals_the_same_cost_as_scipy_case(seed=seed, monkeypatch=monkeypatch)

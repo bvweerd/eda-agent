@@ -19,7 +19,7 @@ from tests.layout.test_diffpair import _pair_board
 from tests.layout.test_fanout_dogbone import _plane_board, _qfn
 from tests.layout.test_lanes import _bus_board
 from tests.layout.test_route import _board, _pad, _random_board
-from tests.support import fake_mcp_into
+from tests.support import every_case, fake_mcp_into
 
 
 def _route(b, **kw):
@@ -199,24 +199,13 @@ def _no_bend_the_router_lays_turns_by_more_than_45_degrees_case(build):
 
 
 def test_no_bend_the_router_lays_turns_by_more_than_45_degrees():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(
+    every_case(
+        _no_bend_the_router_lays_turns_by_more_than_45_degrees_case,
         list(
             [_tqfp_board, _staircase_board, _pair_board, _bus_board]
             + [lambda s=s: _random_board(s) for s in range(4)]
-        )
-    ):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        build = _v0
-        try:
-            _no_bend_the_router_lays_turns_by_more_than_45_degrees_case(build=build)
-        except AssertionError as exc:
-            failed.append(f"build={build!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+        ),
+    )
 
 
 def test_an_end_no_stub_can_reach_is_left_open_not_run_through_the_clearance(monkeypatch):

@@ -24,6 +24,7 @@ from eda_agent.design.landpattern.audit import (
 )
 from eda_agent.design.landpattern.emit import altium_plan
 from tests.design import _landpattern_cases as cases
+from tests.support import every_case
 
 LAYERS = {
     "silk": {"layer": "TopOverlay"},
@@ -164,19 +165,7 @@ def _the_footprint_the_engine_writes_audits_clean_case(name):
 
 
 def test_the_footprint_the_engine_writes_audits_clean():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(cases.ALL_CASES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _the_footprint_the_engine_writes_audits_clean_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_footprint_the_engine_writes_audits_clean_case, sorted(cases.ALL_CASES))
 
 
 def test_a_footprint_drawn_to_the_vendor_pattern_passes(soic):

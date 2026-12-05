@@ -28,7 +28,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 _ROOT = REPO
 _README = _ROOT / "README.md"
@@ -152,19 +152,7 @@ def _every_tool_the_prose_names_exists_case(path):
 
 
 def test_every_tool_the_prose_names_exists():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_prose_files())):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        path = _v0
-        try:
-            _every_tool_the_prose_names_exists_case(path=path)
-        except AssertionError as exc:
-            failed.append(f"path={path!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_tool_the_prose_names_exists_case, list(_prose_files()))
 
 
 def test_the_exception_list_does_not_go_stale():

@@ -131,23 +131,11 @@ def _library_tools_name_millimetres_and_only_millimetres_case(monkeypatch, tool,
     assert "1.625" in repr(mm), "the value is sent as given"
 
 
-def test_library_tools_name_millimetres_and_only_millimetres():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(CALLS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        tool, kwargs = _v0
-        try:
-            with pytest.MonkeyPatch.context() as monkeypatch:
-                _library_tools_name_millimetres_and_only_millimetres_case(
-                    monkeypatch=monkeypatch, tool=tool, kwargs=kwargs
-                )
-        except AssertionError as exc:
-            failed.append(f"tool={tool!r} kwargs={kwargs!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("tool,kwargs", list(CALLS))
+def test_library_tools_name_millimetres_and_only_millimetres(monkeypatch, tool, kwargs):
+    _library_tools_name_millimetres_and_only_millimetres_case(
+        monkeypatch=monkeypatch, tool=tool, kwargs=kwargs
+    )
 
 
 def _an_unknown_unit_is_refused_before_sending_case(monkeypatch, tool, kwargs):
@@ -157,23 +145,11 @@ def _an_unknown_unit_is_refused_before_sending_case(monkeypatch, tool, kwargs):
     assert bridge.calls == []
 
 
-def test_an_unknown_unit_is_refused_before_sending():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(CALLS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        tool, kwargs = _v0
-        try:
-            with pytest.MonkeyPatch.context() as monkeypatch:
-                _an_unknown_unit_is_refused_before_sending_case(
-                    monkeypatch=monkeypatch, tool=tool, kwargs=kwargs
-                )
-        except AssertionError as exc:
-            failed.append(f"tool={tool!r} kwargs={kwargs!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("tool,kwargs", list(CALLS))
+def test_an_unknown_unit_is_refused_before_sending(monkeypatch, tool, kwargs):
+    _an_unknown_unit_is_refused_before_sending_case(
+        monkeypatch=monkeypatch, tool=tool, kwargs=kwargs
+    )
 
 
 def test_pcb_place_pad_takes_millimetres(monkeypatch):

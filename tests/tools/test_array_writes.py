@@ -28,7 +28,7 @@ import pytest
 from eda_agent.tools import bulk
 from eda_agent.tools import pcb as pcb_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp, RecordingBridge
+from tests.support import REPO, FakeMcp, RecordingBridge, every_case
 
 _ALTIUM = REPO / "scripts" / "altium"
 _PCB = _ALTIUM / "PCB.pas"
@@ -105,19 +105,7 @@ def _list_handlers_resolve_rows_through_the_cache_case(name):
 
 
 def test_list_handlers_resolve_rows_through_the_cache():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_LIST_HANDLERS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _list_handlers_resolve_rows_through_the_cache_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_list_handlers_resolve_rows_through_the_cache_case, list(_LIST_HANDLERS))
 
 
 def test_a_row_layer_is_current_empty_or_a_cached_name():
@@ -160,19 +148,7 @@ def _list_handlers_search_a_net_only_when_the_name_changes_case(name):
 
 
 def test_list_handlers_search_a_net_only_when_the_name_changes():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_LIST_HANDLERS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _list_handlers_search_a_net_only_when_the_name_changes_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_list_handlers_search_a_net_only_when_the_name_changes_case, list(_LIST_HANDLERS))
 
 
 @pytest.mark.parametrize("name", ("PCB_PlaceArcs", "PCB_PlacePads"))

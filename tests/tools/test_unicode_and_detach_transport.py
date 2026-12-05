@@ -16,7 +16,7 @@ import json
 
 import pytest
 
-from tests.support import REPO
+from tests.support import REPO, every_case
 from tests.tools.test_handlers_verify_their_outcome import _body, _decommented, _src
 
 SCRIPTS = REPO / "scripts" / "altium"
@@ -33,21 +33,10 @@ def _every_unit_is_plain_ascii_without_a_mark_case(unit):
 
 
 def test_every_unit_is_plain_ascii_without_a_mark():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(
-        sorted(p.name for p in SCRIPTS.glob("*.pas") if p.name != "Altium_MCP.pas")
-    ):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        unit = _v0
-        try:
-            _every_unit_is_plain_ascii_without_a_mark_case(unit=unit)
-        except AssertionError as exc:
-            failed.append(f"unit={unit!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _every_unit_is_plain_ascii_without_a_mark_case,
+        sorted(p.name for p in SCRIPTS.glob("*.pas") if p.name != "Altium_MCP.pas"),
+    )
 
 
 @pytest.mark.parametrize("stamped", [True, False])

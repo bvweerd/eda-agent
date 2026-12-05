@@ -28,6 +28,7 @@ import pytest
 
 from eda_agent.ui import windows as w
 from tests.platform_marks import windows_only
+from tests.support import every_case
 
 #: Measured on the real Engineering Change Order dialog: 9 controls,
 #: class TChangeManagementForm. The grid holding the pending changes
@@ -115,19 +116,7 @@ def _main_window_chrome_is_not_a_dialog_button_case(class_name, text):
 
 
 def test_main_window_chrome_is_not_a_dialog_button():
-    """Document tabs and panel toggles contain "button" but are chrome: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(MAIN_WINDOW_CHROME)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        class_name, text = _v0
-        try:
-            _main_window_chrome_is_not_a_dialog_button_case(class_name=class_name, text=text)
-        except AssertionError as exc:
-            failed.append(f"class_name={class_name!r} text={text!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_main_window_chrome_is_not_a_dialog_button_case, list(MAIN_WINDOW_CHROME))
 
 
 def test_a_stock_win32_checkbox_is_rejected_by_style():

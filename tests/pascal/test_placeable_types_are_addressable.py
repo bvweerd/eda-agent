@@ -24,7 +24,7 @@ from __future__ import annotations
 import re
 
 from tests.pascal_source import strip_comments
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 REPO_ROOT = REPO
 GENERIC_PAS = REPO_ROOT / "scripts" / "altium" / "Generic.pas"
@@ -78,19 +78,9 @@ def _every_placeable_type_can_be_addressed_case(type_name: str) -> None:
 
 
 def test_every_placeable_type_can_be_addressed():
-    """One test per type, so a failure names the one that drifted: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(_created_types() - NOT_ADDRESSABLE)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        type_name = _v0
-        try:
-            _every_placeable_type_can_be_addressed_case(type_name=type_name)
-        except AssertionError as exc:
-            failed.append(f"type_name={type_name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _every_placeable_type_can_be_addressed_case, sorted(_created_types() - NOT_ADDRESSABLE)
+    )
 
 
 def test_the_advertised_list_matches_what_resolves():

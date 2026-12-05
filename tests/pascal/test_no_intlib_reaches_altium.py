@@ -29,7 +29,7 @@ from __future__ import annotations
 import re
 
 from tests.pascal_source import load
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 REPO_ROOT = REPO
 SCRIPTS = REPO_ROOT / "scripts" / "altium"
@@ -138,19 +138,7 @@ def _every_library_open_is_resolved_first_case(unit: str, func: str, call: str, 
 
 
 def test_every_library_open_is_resolved_first():
-    """No single call may open a library from an unresolved path: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_risky_call_sites())):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        unit, func, call, arg = _v0
-        try:
-            _every_library_open_is_resolved_first_case(unit=unit, func=func, call=call, arg=arg)
-        except AssertionError as exc:
-            failed.append(f"unit={unit!r} func={func!r} call={call!r} arg={arg!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_library_open_is_resolved_first_case, list(_risky_call_sites()))
 
 
 def test_resolver_refuses_intlib_rather_than_passing_it_through():

@@ -37,7 +37,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support import REPO, tool_module_text
+from tests.support import REPO, every_case, tool_module_text
 
 PASCAL_DIR = REPO / "scripts" / "altium"
 UTILS = PASCAL_DIR / "Utils.pas"
@@ -229,19 +229,7 @@ def _the_unused_converters_are_still_unused_case(converter):
 
 
 def test_the_unused_converters_are_still_unused():
-    """If one gets adopted, its vocabulary must be checked, not assumed: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(UNUSED_CONVERTERS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        converter = _v0
-        try:
-            _the_unused_converters_are_still_unused_case(converter=converter)
-        except AssertionError as exc:
-            failed.append(f"converter={converter!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_unused_converters_are_still_unused_case, list(UNUSED_CONVERTERS))
 
 
 # --------------------------------------------------------- both sides

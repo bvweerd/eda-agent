@@ -250,3 +250,24 @@ def full_server():
         register_tools(server, "full")
         _FULL_SERVER.append(server)
     return _FULL_SERVER[0]
+
+
+def every_case(check, cases) -> None:
+    """Run ``check`` on every case and report every failure at once.
+
+    One test for a table of cases: a case is passed as ``check``'s
+    arguments (a tuple is spread when ``check`` takes several), and a
+    ``pytest.param`` gives its values.
+    """
+    import inspect
+
+    spread = len(inspect.signature(check).parameters) > 1
+    failed = []
+    for case in cases:
+        if hasattr(case, "marks"):  # pytest.param
+            case = case.values if len(case.values) > 1 else case.values[0]
+        try:
+            check(*case) if spread else check(case)
+        except AssertionError as exc:
+            failed.append(f"{case!r}: {exc}")
+    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)

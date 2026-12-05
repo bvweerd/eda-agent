@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 _SCRIPTS = REPO / "scripts" / "altium"
 _MAIN = (_SCRIPTS / "Main.pas").read_text(encoding="latin-1")
@@ -242,19 +242,7 @@ def _every_document_kind_code_carries_a_hint_case(code):
 
 
 def test_every_document_kind_code_carries_a_hint():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_MUST_HINT)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        code = _v0
-        try:
-            _every_document_kind_code_carries_a_hint_case(code=code)
-        except AssertionError as exc:
-            failed.append(f"code={code!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_document_kind_code_carries_a_hint_case, list(_MUST_HINT))
 
 
 def _every_code_is_either_hinted_or_listed_as_not_needing_one_case(code):
@@ -268,19 +256,10 @@ def _every_code_is_either_hinted_or_listed_as_not_needing_one_case(code):
 
 
 def test_every_code_is_either_hinted_or_listed_as_not_needing_one():
-    """The point of the guard: a NEW code cannot slip in unconsidered: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(_codes_used_in_the_pascal())):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        code = _v0
-        try:
-            _every_code_is_either_hinted_or_listed_as_not_needing_one_case(code=code)
-        except AssertionError as exc:
-            failed.append(f"code={code!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _every_code_is_either_hinted_or_listed_as_not_needing_one_case,
+        sorted(_codes_used_in_the_pascal()),
+    )
 
 
 def _the_exemptions_are_still_real_codes_case(code, why):
@@ -293,19 +272,7 @@ def _the_exemptions_are_still_real_codes_case(code, why):
 
 
 def test_the_exemptions_are_still_real_codes():
-    """An exemption for a code nobody raises is dead weight that hides: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(_NO_HINT_NEEDED.items())):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        code, why = _v0
-        try:
-            _the_exemptions_are_still_real_codes_case(code=code, why=why)
-        except AssertionError as exc:
-            failed.append(f"code={code!r} why={why!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_exemptions_are_still_real_codes_case, sorted(_NO_HINT_NEEDED.items()))
 
 
 def test_the_hint_names_a_namespace_that_exists():

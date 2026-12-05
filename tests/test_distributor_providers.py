@@ -32,6 +32,7 @@ from eda_agent.libimport.providers.distributors import (
     NexarProvider,
     TmeProvider,
 )
+from tests.support import every_case
 
 ALL_DISTRIBUTORS = (DigiKeyProvider, Element14Provider, MouserProvider, NexarProvider, TmeProvider)
 
@@ -89,19 +90,7 @@ def _unconfigured_is_unavailable_not_empty_case(cls):
 
 
 def test_unconfigured_is_unavailable_not_empty():
-    """ "No key" must never look like "no such part": every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        cls = _v0
-        try:
-            _unconfigured_is_unavailable_not_empty_case(cls=cls)
-        except AssertionError as exc:
-            failed.append(f"cls={cls!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_unconfigured_is_unavailable_not_empty_case, list(ALL_DISTRIBUTORS))
 
 
 def _no_credential_ships_with_the_project_case(cls):
@@ -116,19 +105,7 @@ def _no_credential_ships_with_the_project_case(cls):
 
 
 def test_no_credential_ships_with_the_project():
-    """No default key, for the same reason no default registry ships: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        cls = _v0
-        try:
-            _no_credential_ships_with_the_project_case(cls=cls)
-        except AssertionError as exc:
-            failed.append(f"cls={cls!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_no_credential_ships_with_the_project_case, list(ALL_DISTRIBUTORS))
 
 
 # ---- the measured trap ------------------------------------------------
@@ -284,19 +261,7 @@ def _a_catalogue_yields_no_geometry_case(cls):
 
 
 def test_a_catalogue_yields_no_geometry():
-    """The distinction that stops a caller choosing an unbuildable part: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        cls = _v0
-        try:
-            _a_catalogue_yields_no_geometry_case(cls=cls)
-        except AssertionError as exc:
-            failed.append(f"cls={cls!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_a_catalogue_yields_no_geometry_case, list(ALL_DISTRIBUTORS))
 
 
 def _endpoints_are_https_and_not_placeholders_case(cls):
@@ -310,19 +275,7 @@ def _endpoints_are_https_and_not_placeholders_case(cls):
 
 
 def test_endpoints_are_https_and_not_placeholders():
-    """Every URL here was probed live before being written down: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        cls = _v0
-        try:
-            _endpoints_are_https_and_not_placeholders_case(cls=cls)
-        except AssertionError as exc:
-            failed.append(f"cls={cls!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_endpoints_are_https_and_not_placeholders_case, list(ALL_DISTRIBUTORS))
 
 
 def _the_unverified_claim_is_published_not_hidden_case(cls):
@@ -338,19 +291,7 @@ def _the_unverified_claim_is_published_not_hidden_case(cls):
 
 
 def test_the_unverified_claim_is_published_not_hidden():
-    """The endpoint was measured; the response shape was not: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(ALL_DISTRIBUTORS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        cls = _v0
-        try:
-            _the_unverified_claim_is_published_not_hidden_case(cls=cls)
-        except AssertionError as exc:
-            failed.append(f"cls={cls!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_unverified_claim_is_published_not_hidden_case, list(ALL_DISTRIBUTORS))
 
 
 def test_a_catalogue_hit_states_it_carries_no_symbol(monkeypatch):

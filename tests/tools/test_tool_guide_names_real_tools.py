@@ -20,6 +20,7 @@ import asyncio
 import pytest
 
 from eda_agent.tools.guidance import _NOT_POSSIBLE, _RECIPES, DOCUMENT_KINDS, guidance_for
+from tests.support import every_case
 
 
 def _surface() -> set[str]:
@@ -200,16 +201,4 @@ def _every_dead_end_says_why_case(entry):
 
 
 def test_every_dead_end_says_why():
-    """An impossibility with no reason invites re-investigation, which: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_NOT_POSSIBLE)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        entry = _v0
-        try:
-            _every_dead_end_says_why_case(entry=entry)
-        except AssertionError as exc:
-            failed.append(f"entry={entry!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_dead_end_says_why_case, list(_NOT_POSSIBLE))

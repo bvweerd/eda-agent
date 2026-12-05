@@ -12,7 +12,7 @@ import re
 import pytest
 
 from eda_agent.tools import pcb
-from tests.support import REPO, RecordingBridge
+from tests.support import REPO, RecordingBridge, every_case
 
 _PCB = REPO / "scripts" / "altium" / "PCB.pas"
 _HANDLERS = (
@@ -66,21 +66,9 @@ def _the_board_is_sent_only_when_named_case(monkeypatch, name):
     assert "board_path" not in bridge.sent[1][1]
 
 
-def test_the_board_is_sent_only_when_named():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(CALLS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            with pytest.MonkeyPatch.context() as monkeypatch:
-                _the_board_is_sent_only_when_named_case(monkeypatch=monkeypatch, name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("name", sorted(CALLS))
+def test_the_board_is_sent_only_when_named(monkeypatch, name):
+    _the_board_is_sent_only_when_named_case(monkeypatch=monkeypatch, name=name)
 
 
 def _each_handler_takes_its_board_by_that_path_case(handler):
@@ -94,16 +82,4 @@ def _each_handler_takes_its_board_by_that_path_case(handler):
 
 
 def test_each_handler_takes_its_board_by_that_path():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_HANDLERS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        handler = _v0
-        try:
-            _each_handler_takes_its_board_by_that_path_case(handler=handler)
-        except AssertionError as exc:
-            failed.append(f"handler={handler!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_each_handler_takes_its_board_by_that_path_case, list(_HANDLERS))

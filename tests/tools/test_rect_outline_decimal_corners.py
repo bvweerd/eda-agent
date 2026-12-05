@@ -21,7 +21,7 @@ import pytest
 
 from eda_agent.tools import pcb as pcb_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp, RecordingBridge
+from tests.support import REPO, FakeMcp, RecordingBridge, every_case
 
 _PCB = REPO / "scripts" / "altium" / "PCB.pas"
 
@@ -41,19 +41,7 @@ def _corners_are_read_as_decimal_mils_case(name):
 
 
 def test_corners_are_read_as_decimal_mils():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_ROUTINES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _corners_are_read_as_decimal_mils_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_corners_are_read_as_decimal_mils_case, list(_ROUTINES))
 
 
 def _corners_reach_the_board_unrounded_case(name):
@@ -69,19 +57,7 @@ def _corners_reach_the_board_unrounded_case(name):
 
 
 def test_corners_reach_the_board_unrounded():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_ROUTINES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _corners_reach_the_board_unrounded_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_corners_reach_the_board_unrounded_case, list(_ROUTINES))
 
 
 def _the_reply_echoes_the_corners_used_case(name):
@@ -92,19 +68,7 @@ def _the_reply_echoes_the_corners_used_case(name):
 
 
 def test_the_reply_echoes_the_corners_used():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_ROUTINES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _the_reply_echoes_the_corners_used_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_reply_echoes_the_corners_used_case, list(_ROUTINES))
 
 
 _Mcp = FakeMcp

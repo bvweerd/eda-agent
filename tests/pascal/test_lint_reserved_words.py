@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from functools import partial
 
 import pytest
 
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 REPO_ROOT = REPO
 LINT_PATH = REPO_ROOT / "scripts" / "altium" / "lint.py"
@@ -104,11 +105,8 @@ def _reserved_word_caught_in_parameter_list_case(lint, kw):
 
 
 def test_reserved_word_caught_in_parameter_list(lint):
-    """RULE_RESERVED_IDENT fires when the keyword is used in a parameter: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(
+    every_case(
+        partial(_reserved_word_caught_in_parameter_list_case, lint),
         sorted(
             {
                 "Label",
@@ -138,16 +136,8 @@ def test_reserved_word_caught_in_parameter_list(lint):
                 "Of",
                 "Out",
             }
-        )
-    ):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        kw = _v0
-        try:
-            _reserved_word_caught_in_parameter_list_case(lint=lint, kw=kw)
-        except AssertionError as exc:
-            failed.append(f"kw={kw!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+        ),
+    )
 
 
 # Block-marker keywords are intentionally NOT tested against the Var-block
@@ -201,19 +191,7 @@ def _reserved_word_caught_in_var_block_case(lint, kw):
 
 
 def test_reserved_word_caught_in_var_block(lint):
-    """_scan_reserved_in_var_block fires when the keyword is declared as: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_VAR_BLOCK_REALISTIC)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        kw = _v0
-        try:
-            _reserved_word_caught_in_var_block_case(lint=lint, kw=kw)
-        except AssertionError as exc:
-            failed.append(f"kw={kw!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(partial(_reserved_word_caught_in_var_block_case, lint), list(_VAR_BLOCK_REALISTIC))
 
 
 def test_a_reserved_word_later_in_the_name_list_is_caught(lint):

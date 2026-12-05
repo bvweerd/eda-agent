@@ -11,7 +11,7 @@ import pytest
 from eda_agent.design import fab_library
 from eda_agent.design.fab_check import check_board
 from eda_agent.export.outjob_outputs import fab_kinds
-from tests.support import fake_mcp_into
+from tests.support import every_case, fake_mcp_into
 
 _STATS = {
     "num_copper_layers": 2,
@@ -85,19 +85,9 @@ def _every_fab_answers_a_two_layer_board_case(vendor):
 
 
 def test_every_fab_answers_a_two_layer_board():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate([v["vendor"] for v in fab_library.list_vendors()]):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        vendor = _v0
-        try:
-            _every_fab_answers_a_two_layer_board_case(vendor=vendor)
-        except AssertionError as exc:
-            failed.append(f"vendor={vendor!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _every_fab_answers_a_two_layer_board_case, [v["vendor"] for v in fab_library.list_vendors()]
+    )
 
 
 _JOB = r"C:\work\Fab.OutJob"

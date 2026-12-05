@@ -29,7 +29,7 @@ import re
 import pytest
 
 from tests.pascal_source import routine as _routine
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 GENERIC = REPO / "scripts" / "altium" / "Generic.pas"
 MAIN = REPO / "scripts" / "altium" / "Main.pas"
@@ -110,19 +110,7 @@ def _a_quick_code_is_given_only_behind_its_type_check_case(number):
 
 
 def test_a_quick_code_is_given_only_behind_its_type_check():
-    """SchQuickRead reads Obj.<member> for a code with no check of its own,: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(_QUICK_GUARDS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        number = _v0
-        try:
-            _a_quick_code_is_given_only_behind_its_type_check_case(number=number)
-        except AssertionError as exc:
-            failed.append(f"number={number!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_a_quick_code_is_given_only_behind_its_type_check_case, sorted(_QUICK_GUARDS))
 
 
 def test_the_quick_reader_is_handed_only_codes_the_giver_gave():
@@ -299,23 +287,7 @@ def _ad21_unsupported_property_contract_case(prop, guard, rejected, allowed):
 
 
 def test_ad21_unsupported_property_contract():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_UNSUPPORTED)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        prop, guard, rejected, allowed = _v0
-        try:
-            _ad21_unsupported_property_contract_case(
-                prop=prop, guard=guard, rejected=rejected, allowed=allowed
-            )
-        except AssertionError as exc:
-            failed.append(
-                f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}"
-            )
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_ad21_unsupported_property_contract_case, list(_UNSUPPORTED))
 
 
 def _property_regression_detects_removed_guards_case(prop, guard, rejected, allowed):
@@ -347,23 +319,7 @@ def _property_regression_detects_removed_guards_case(prop, guard, rejected, allo
 
 
 def test_property_regression_detects_removed_guards():
-    """Mutate only an in-memory copy; each original crash must be detected: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_UNSUPPORTED)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        prop, guard, rejected, allowed = _v0
-        try:
-            _property_regression_detects_removed_guards_case(
-                prop=prop, guard=guard, rejected=rejected, allowed=allowed
-            )
-        except AssertionError as exc:
-            failed.append(
-                f"prop={prop!r} guard={guard!r} rejected={rejected!r} allowed={allowed!r}: {exc}"
-            )
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_property_regression_detects_removed_guards_case, list(_UNSUPPORTED))
 
 
 @pytest.mark.parametrize("name", ["Gen_CreateObject", "Gen_BatchCreate"])

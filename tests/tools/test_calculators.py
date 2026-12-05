@@ -24,6 +24,7 @@ import pytest
 
 from eda_agent import cli
 from eda_agent.design import calculators as c
+from tests.support import every_case
 
 
 def test_fusing_current_matches_brooks_and_adams_worked_example():
@@ -76,23 +77,7 @@ def _spiral_inductance_errs_as_the_paper_says_case(n, dout, w, s, l_meas, e_whe,
 
 
 def test_spiral_inductance_errs_as_the_paper_says():
-    """Our error against the measurement is the paper's own error, to: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_TABLE_IV)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        n, dout, w, s, l_meas, e_whe, e_gmd = _v0
-        try:
-            _spiral_inductance_errs_as_the_paper_says_case(
-                n=n, dout=dout, w=w, s=s, l_meas=l_meas, e_whe=e_whe, e_gmd=e_gmd
-            )
-        except AssertionError as exc:
-            failed.append(
-                f"n={n!r} dout={dout!r} w={w!r} s={s!r} l_meas={l_meas!r} e_whe={e_whe!r} e_gmd={e_gmd!r}: {exc}"
-            )
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_spiral_inductance_errs_as_the_paper_says_case, list(_TABLE_IV))
 
 
 @pytest.mark.parametrize(

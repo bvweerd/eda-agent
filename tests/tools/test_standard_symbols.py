@@ -24,7 +24,7 @@ from eda_agent.design.symbol_gen import (
     looks_like_amplifier,
 )
 from tests.pascal_source import load
-from tests.support import REPO
+from tests.support import REPO, every_case
 
 
 @pytest.fixture(autouse=True)
@@ -133,19 +133,7 @@ def _every_discrete_kind_draws_on_the_pin_grid_case(kind):
 
 
 def test_every_discrete_kind_draws_on_the_pin_grid():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(PASSIVE_KINDS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        kind = _v0
-        try:
-            _every_discrete_kind_draws_on_the_pin_grid_case(kind=kind)
-        except AssertionError as exc:
-            failed.append(f"kind={kind!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_discrete_kind_draws_on_the_pin_grid_case, list(PASSIVE_KINDS))
 
 
 @pytest.mark.parametrize("kind", ["resistor", "fuse"])

@@ -25,7 +25,7 @@ import re
 import pytest
 
 from eda_agent.tools import library as library_module
-from tests.support import REPO, RecordingBridge, fake_mcp_into
+from tests.support import REPO, RecordingBridge, every_case, fake_mcp_into
 
 SCRIPTS = REPO / "scripts" / "altium"
 WRITERS = ["Lib_AddFootprintPads", "Lib_AddFootprintTracks", "Lib_AddFootprintArc"]
@@ -53,19 +53,7 @@ def _every_writer_resolves_the_named_footprint_case(name):
 
 
 def test_every_writer_resolves_the_named_footprint():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(WRITERS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        name = _v0
-        try:
-            _every_writer_resolves_the_named_footprint_case(name=name)
-        except AssertionError as exc:
-            failed.append(f"name={name!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_writer_resolves_the_named_footprint_case, list(WRITERS))
 
 
 def test_the_target_is_made_current_and_checked_by_name():

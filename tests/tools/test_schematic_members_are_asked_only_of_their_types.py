@@ -26,7 +26,7 @@ import pytest
 from eda_agent import sch_members as sm
 from eda_agent.tools import generic as generic_tools
 from tests.pascal_source import load
-from tests.support import REPO, FakeMcp, RecordingBridge
+from tests.support import REPO, FakeMcp, RecordingBridge, every_case
 
 _ROOT = REPO
 _GENERIC = _ROOT / "scripts" / "altium" / "Generic.pas"
@@ -133,24 +133,10 @@ def _a_member_is_reached_only_under_its_own_name_case(routine, member):
 
 
 def test_a_member_is_reached_only_under_its_own_name():
-    """The gate looks at PropName, so a member read in another property's: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, (_v0, _v1) in enumerate(
-        itertools.product(["GetSchPropertyGated", "SetSchProperty"], sorted(sm.TYPES_BY_MEMBER))
-    ):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        if hasattr(_v1, "marks"):
-            _v1 = _v1.values[0]
-        routine = _v0
-        member = _v1
-        try:
-            _a_member_is_reached_only_under_its_own_name_case(routine=routine, member=member)
-        except AssertionError as exc:
-            failed.append(f"routine={routine!r} member={member!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _a_member_is_reached_only_under_its_own_name_case,
+        itertools.product(["GetSchPropertyGated", "SetSchProperty"], sorted(sm.TYPES_BY_MEMBER)),
+    )
 
 
 # --- the table's evidence ------------------------------------------------------
@@ -186,19 +172,7 @@ def _every_interface_in_a_row_declares_its_members_case(row):
 
 @pytest.mark.skipif(not _SDK.exists(), reason="the SDK index is a local reference")
 def test_every_interface_in_a_row_declares_its_members():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(sm.ROWS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        row = _v0
-        try:
-            _every_interface_in_a_row_declares_its_members_case(row=row)
-        except AssertionError as exc:
-            failed.append(f"row={row!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_every_interface_in_a_row_declares_its_members_case, list(sm.ROWS))
 
 
 def test_a_type_without_its_interface_in_the_row_says_why():

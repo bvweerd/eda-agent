@@ -24,6 +24,7 @@ from eda_agent.tools.library import (
     _regions_payload,
     _tracks_payload,
 )
+from tests.support import every_case
 from tests.tools.test_footprint_from_package_tools import _pascal_routine
 from tests.tools.test_handlers_verify_their_outcome import _decommented
 
@@ -99,21 +100,7 @@ def _a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case(extra, reason
 
 
 def test_a_keepout_that_cannot_be_meant_is_refused_not_sent_plain():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_BAD)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        extra, reason = _v0
-        try:
-            _a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case(
-                extra=extra, reason=reason
-            )
-        except AssertionError as exc:
-            failed.append(f"extra={extra!r} reason={reason!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_a_keepout_that_cannot_be_meant_is_refused_not_sent_plain_case, list(_BAD))
 
 
 def test_the_package_footprint_call_still_drops_a_bad_track_quietly():
@@ -156,21 +143,9 @@ def _each_batch_writer_checks_first_and_counts_what_reads_back_case(routine, var
 
 
 def test_each_batch_writer_checks_first_and_counts_what_reads_back():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(sorted(_WRITERS.items())):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        routine, var = _v0
-        try:
-            _each_batch_writer_checks_first_and_counts_what_reads_back_case(
-                routine=routine, var=var
-            )
-        except AssertionError as exc:
-            failed.append(f"routine={routine!r} var={var!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _each_batch_writer_checks_first_and_counts_what_reads_back_case, sorted(_WRITERS.items())
+    )
 
 
 def test_the_arc_writer_refuses_a_bad_keepout_and_reports_the_read_back():

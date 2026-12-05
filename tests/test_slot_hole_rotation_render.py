@@ -28,6 +28,7 @@ import pytest
 from eda_agent.design.landpattern.live import compare_live, model_from_live
 from eda_agent.design.landpattern.svg import _STYLE, render_svg
 from eda_agent.render.pcb_svg import PcbRenderOptions, render_pcb_svg
+from tests.support import every_case
 
 DRILL, LENGTH = 0.6, 1.4
 
@@ -145,23 +146,7 @@ def _the_footprint_render_turns_the_slot_by_both_rotations_case(rotation, hole_r
 
 
 def test_the_footprint_render_turns_the_slot_by_both_rotations():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(CASES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        rotation, hole_rotation, runs = _v0
-        try:
-            _the_footprint_render_turns_the_slot_by_both_rotations_case(
-                rotation=rotation, hole_rotation=hole_rotation, runs=runs
-            )
-        except AssertionError as exc:
-            failed.append(
-                f"rotation={rotation!r} hole_rotation={hole_rotation!r} runs={runs!r}: {exc}"
-            )
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_footprint_render_turns_the_slot_by_both_rotations_case, list(CASES))
 
 
 def test_the_reported_case_is_drawn_upright():
@@ -176,23 +161,7 @@ def _the_board_render_turns_the_slot_by_both_rotations_case(rotation, hole_rotat
 
 
 def test_the_board_render_turns_the_slot_by_both_rotations():
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(CASES)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        rotation, hole_rotation, runs = _v0
-        try:
-            _the_board_render_turns_the_slot_by_both_rotations_case(
-                rotation=rotation, hole_rotation=hole_rotation, runs=runs
-            )
-        except AssertionError as exc:
-            failed.append(
-                f"rotation={rotation!r} hole_rotation={hole_rotation!r} runs={runs!r}: {exc}"
-            )
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_board_render_turns_the_slot_by_both_rotations_case, list(CASES))
 
 
 def test_the_board_slot_is_its_length_long_and_its_drill_wide():

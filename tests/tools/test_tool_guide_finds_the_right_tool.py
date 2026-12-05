@@ -221,22 +221,9 @@ def _a_question_that_cost_a_session_is_answered_case(question, wanted, docs):
     )
 
 
-def test_a_question_that_cost_a_session_is_answered(docs):
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(QUESTIONS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        question, wanted = _v0
-        try:
-            _a_question_that_cost_a_session_is_answered_case(
-                question=question, wanted=wanted, docs=docs
-            )
-        except AssertionError as exc:
-            failed.append(f"question={question!r} wanted={wanted!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("question,wanted", list(QUESTIONS))
+def test_a_question_that_cost_a_session_is_answered(docs, question, wanted):
+    _a_question_that_cost_a_session_is_answered_case(question=question, wanted=wanted, docs=docs)
 
 
 def test_held_out_paraphrases_generalise(docs):
@@ -306,17 +293,6 @@ def _the_trap_a_session_fell_into_is_named_case(question, trap, docs):
     )
 
 
-def test_the_trap_a_session_fell_into_is_named(docs):
-    """Finding the right tool is half of it. The other half is the warning: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(TRAPS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        question, trap = _v0
-        try:
-            _the_trap_a_session_fell_into_is_named_case(question=question, trap=trap, docs=docs)
-        except AssertionError as exc:
-            failed.append(f"question={question!r} trap={trap!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("question,trap", list(TRAPS))
+def test_the_trap_a_session_fell_into_is_named(docs, question, trap):
+    _the_trap_a_session_fell_into_is_named_case(question=question, trap=trap, docs=docs)

@@ -34,6 +34,7 @@ import json
 import re
 
 from eda_agent.render.bom_html import render_bom_html
+from tests.support import every_case
 
 #: Sequences that end a script element, or that end a JavaScript line
 #: without ending a JSON one. U+2028 and U+2029 are legal raw inside a
@@ -84,24 +85,10 @@ def _no_component_field_can_close_the_script_element_case(payload, field):
 
 
 def test_no_component_field_can_close_the_script_element():
-    """The property, stated once and checked over every text field: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, (_v0, _v1) in enumerate(
-        itertools.product(list(_BREAKOUTS), ["designator", "comment", "footprint", "lib_ref"])
-    ):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        if hasattr(_v1, "marks"):
-            _v1 = _v1.values[0]
-        payload = _v0
-        field = _v1
-        try:
-            _no_component_field_can_close_the_script_element_case(payload=payload, field=field)
-        except AssertionError as exc:
-            failed.append(f"payload={payload!r} field={field!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(
+        _no_component_field_can_close_the_script_element_case,
+        itertools.product(list(_BREAKOUTS), ["designator", "comment", "footprint", "lib_ref"]),
+    )
 
 
 def _the_payload_still_arrives_intact_as_data_case(payload):
@@ -132,19 +119,7 @@ def _the_payload_still_arrives_intact_as_data_case(payload):
 
 
 def test_the_payload_still_arrives_intact_as_data():
-    """Escaping must not corrupt the value: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_BREAKOUTS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values[0]
-        payload = _v0
-        try:
-            _the_payload_still_arrives_intact_as_data_case(payload=payload)
-        except AssertionError as exc:
-            failed.append(f"payload={payload!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+    every_case(_the_payload_still_arrives_intact_as_data_case, list(_BREAKOUTS))
 
 
 def test_the_embedded_json_is_still_valid_json():

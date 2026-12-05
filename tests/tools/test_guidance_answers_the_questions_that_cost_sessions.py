@@ -71,22 +71,11 @@ def _a_stuck_caller_is_pointed_at_the_right_tool_case(question, expected, docs):
     )
 
 
-def test_a_stuck_caller_is_pointed_at_the_right_tool(docs):
-    """Every case below: every case, one test.
-
-    The cases that fail are all listed in the failure."""
-    failed = []
-    for _i, _v0 in enumerate(list(_QUESTIONS)):
-        if hasattr(_v0, "marks"):
-            _v0 = _v0.values
-        question, expected = _v0
-        try:
-            _a_stuck_caller_is_pointed_at_the_right_tool_case(
-                question=question, expected=expected, docs=docs
-            )
-        except AssertionError as exc:
-            failed.append(f"question={question!r} expected={expected!r}: {exc}")
-    assert not failed, f"{len(failed)} case(s) failed:\n" + "\n".join(failed)
+@pytest.mark.parametrize("question,expected", list(_QUESTIONS))
+def test_a_stuck_caller_is_pointed_at_the_right_tool(docs, question, expected):
+    _a_stuck_caller_is_pointed_at_the_right_tool_case(
+        question=question, expected=expected, docs=docs
+    )
 
 
 def test_the_redirect_in_a_docstring_becomes_a_see_also(docs):
